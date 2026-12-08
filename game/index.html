@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MONSOON CUP — Tempest Bowl 7v7 Storm Soccer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #060e18;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      color: #f0f8ff;
+    }
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .hud-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px 18px;
+    }
+    .top-bar {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-end;
+      min-height: 54px;
+    }
+    .rule-pill {
+      padding: 3px 12px;
+      font-size: 10.5px;
+      font-weight: 800;
+      line-height: 1.25;
+      letter-spacing: 0.06em;
+      text-align: center;
+      background: rgba(8, 18, 31, 0.80);
+      border: 1px solid rgba(112, 224, 255, 0.26);
+      border-radius: 7px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
+      white-space: nowrap;
+    }
+    .rule-pill .hi-teal { color: #36f0dc; }
+    .rule-pill .hi-amber { color: #ffb338; }
+
+    .score-cluster {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .scoreboard {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 16px;
+      background: rgba(8, 18, 31, 0.84);
+      border: 1px solid rgba(155, 228, 255, 0.32);
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+    }
+    .team-badge {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 900;
+      font-size: 15px;
+      letter-spacing: 0.07em;
+    }
+    .crest {
+      width: 14px;
+      height: 16px;
+      border-radius: 3px 3px 7px 7px;
+      border: 1.5px solid rgba(255, 255, 255, 0.75);
+    }
+    .crest-home { background: #00cbb8; }
+    .crest-away { background: #ff9f1c; }
+    .score-nums {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      min-width: 72px;
+      text-align: center;
+    }
+    .clock-pill {
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.09em;
+      background: rgba(8, 18, 31, 0.84);
+      border: 1px solid rgba(120, 215, 255, 0.28);
+      border-radius: 7px;
+      padding: 2px 11px;
+      color: #bfefff;
+    }
+    .event-banner {
+      display: none;
+      font-size: 12.5px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      padding: 4px 14px;
+      border-radius: 8px;
+      text-transform: uppercase;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+    .event-banner.visible { display: inline-block; }
+    .event-banner.double {
+      background: linear-gradient(90deg, rgba(255, 136, 0, 0.92), rgba(255, 196, 46, 0.92));
+      color: #09131e;
+      border: 1px solid #fff2b2;
+    }
+    .event-banner.gust {
+      background: linear-gradient(90deg, rgba(0, 178, 224, 0.90), rgba(56, 242, 255, 0.90));
+      color: #06131f;
+      border: 1px solid #d4fbff;
+    }
+    .event-banner.goal {
+      background: linear-gradient(90deg, rgba(0, 203, 184, 0.92), rgba(102, 255, 232, 0.92));
+      color: #041916;
+      border: 1px solid #d8fff9;
+    }
+    .event-banner.info {
+      background: rgba(15, 34, 56, 0.88);
+      color: #dff5ff;
+      border: 1px solid rgba(130, 225, 255, 0.4);
+    }
+
+    .right-cluster {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+    .wind-widget {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 13px;
+      background: rgba(8, 18, 31, 0.84);
+      border: 1px solid rgba(112, 224, 255, 0.34);
+      border-radius: 10px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.38);
+    }
+    .wind-arrow-box {
+      width: 34px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(20, 48, 72, 0.8);
+      border-radius: 7px;
+      border: 1px solid rgba(102, 236, 255, 0.35);
+    }
+    #wind-arrow-svg {
+      width: 24px;
+      height: 18px;
+      transition: transform 0.25s ease;
+    }
+    .wind-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .wind-top {
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: #7df2ff;
+    }
+    .wind-bars {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .wbar {
+      width: 14px;
+      height: 6px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.16);
+    }
+    .wbar.on { background: #38f2ff; }
+    .wbar.gust { background: #ffbd38; }
+    .wind-kmh {
+      font-size: 11px;
+      font-weight: 700;
+      color: #b7d9ec;
+      margin-left: 4px;
+    }
+    .press-pill {
+      display: none;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      padding: 4px 12px;
+      border-radius: 7px;
+      background: rgba(196, 36, 52, 0.88);
+      border: 1px solid rgba(255, 165, 165, 0.6);
+      color: #fff;
+    }
+    .press-pill.visible { display: inline-block; }
+
+    .bottom-bar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .player-card {
+      width: 316px;
+      padding: 9px 13px;
+      background: rgba(8, 18, 31, 0.82);
+      border: 1px solid rgba(0, 203, 184, 0.35);
+      border-radius: 10px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.38);
+    }
+    .player-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 5px;
+    }
+    .player-name {
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: #e9fbff;
+    }
+    .stamina-label {
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      color: #ffd43b;
+    }
+    .stamina-label.tired {
+      color: #ff5c5c;
+    }
+    .stamina-track {
+      width: 100%;
+      height: 7px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+    .stamina-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #00cbb8, #ffd43b);
+      border-radius: 4px;
+    }
+    .stamina-fill.tired {
+      background: linear-gradient(90deg, #ff3b3b, #ff8f3b);
+    }
+    .controls-hint {
+      font-size: 10px;
+      color: #a9c7d9;
+      letter-spacing: 0.015em;
+      white-space: nowrap;
+    }
+    .minimap-wrap {
+      background: rgba(8, 18, 31, 0.84);
+      border: 1px solid rgba(112, 224, 255, 0.35);
+      border-radius: 10px;
+      padding: 5px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42);
+    }
+    #minimap {
+      display: block;
+      width: 224px;
+      height: 118px;
+      border-radius: 6px;
+    }
+    .bottom-spacer {
+      width: 316px;
+      display: flex;
+      justify-content: flex-end;
+      align-items: flex-end;
+    }
+    .arena-tag {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: rgba(190, 232, 255, 0.78);
+      background: rgba(8, 18, 31, 0.72);
+      border: 1px solid rgba(112, 224, 255, 0.22);
+      border-radius: 8px;
+      padding: 6px 11px;
+    }
+
+    /* Modals: strictly <=45% width (kickoff) and <=50% width (fulltime), semi-transparent */
+    .modal-anchor {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .modal-card {
+      display: none;
+      pointer-events: auto;
+      border-radius: 14px;
+      border: 1px solid rgba(120, 232, 255, 0.42);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.56);
+      backdrop-filter: blur(2px);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.88);
+      text-align: center;
+    }
+    .modal-card.visible { display: block; }
+
+    #kickoff-modal {
+      width: 500px;
+      max-width: 44vw;
+      padding: 20px 24px;
+      background: rgba(8, 18, 30, 0.48);
+    }
+    .modal-kicker {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: #66ecff;
+      margin-bottom: 4px;
+    }
+    .modal-title {
+      font-size: 30px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      color: #ffffff;
+      margin-bottom: 6px;
+    }
+    .modal-sub {
+      font-size: 13px;
+      color: #cce8f8;
+      line-height: 1.45;
+      margin-bottom: 12px;
+    }
+    .modal-rule-box {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: rgba(10, 24, 40, 0.36);
+      border: 1px solid rgba(102, 232, 255, 0.25);
+      margin-bottom: 12px;
+    }
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px 12px;
+      text-align: left;
+      font-size: 11.5px;
+      color: #c2dfef;
+      margin-bottom: 14px;
+      padding: 0 4px;
+    }
+    .controls-grid b { color: #ffffff; }
+
+    #fulltime-modal {
+      width: 580px;
+      max-width: 48vw;
+      padding: 15px 22px;
+      background: rgba(7, 16, 28, 0.80);
+    }
+    .ft-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin: 4px 0 10px;
+      font-size: 21px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+    }
+    .ft-score {
+      font-size: 27px;
+      color: #ffd43b;
+      padding: 0 6px;
+    }
+    .scorers-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 16px;
+      font-size: 11.5px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: rgba(10, 22, 36, 0.58);
+      margin-bottom: 9px;
+      text-align: left;
+    }
+    .scorer-line { color: #d8effc; white-space: nowrap; }
+    .scorer-line .tag-against { color: #ffd43b; font-weight: 800; }
+    .scorer-line .tag-with { color: #54e8ff; font-weight: 800; }
+    .scorer-right { text-align: right; }
+
+    .stat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5.5px;
+      margin-bottom: 11px;
+    }
+    .stat-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .stat-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #e2f5ff;
+    }
+    .stat-labels .stat-name { color: #9fc4d8; font-weight: 600; }
+    .stat-bar-bg {
+      display: flex;
+      height: 5px;
+      border-radius: 3px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.12);
+    }
+    .bar-home { background: #00cbb8; }
+    .bar-away { background: #ff9f1c; }
+
+    .cta-btn {
+      pointer-events: auto;
+      cursor: pointer;
+      border: none;
+      border-radius: 9px;
+      padding: 10px 24px;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: #06141a;
+      background: linear-gradient(90deg, #00cbb8, #4ef4e2);
+      box-shadow: 0 6px 18px rgba(0, 203, 184, 0.35);
+    }
+    .cta-btn.amber {
+      background: linear-gradient(90deg, #ff9f1c, #ffd43b);
+      box-shadow: 0 6px 18px rgba(255, 159, 28, 0.35);
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.min.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <div class="hud-layer">
+    <div class="top-bar">
+      <div class="score-cluster">
+        <div class="scoreboard">
+          <div class="team-badge"><span class="crest crest-home"></span>MONSOON</div>
+          <div class="score-nums" id="score-text">0 &ndash; 0</div>
+          <div class="team-badge">TYPHOON<span class="crest crest-away"></span></div>
+        </div>
+        <div class="clock-pill" id="clock-text">00:00 &middot; 1ST</div>
+        <div class="rule-pill">
+          <div class="hi-teal">WITH THE WIND +1</div>
+          <div class="hi-amber">AGAINST THE WIND +2</div>
+        </div>
+        <div class="event-banner" id="event-banner"></div>
+      </div>
+
+      <div class="right-cluster">
+        <div class="wind-widget">
+          <div class="wind-arrow-box">
+            <svg id="wind-arrow-svg" viewBox="0 0 28 20" fill="none">
+              <path d="M2 10H23M23 10L16 3M23 10L16 17" stroke="#5cf4ff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="wind-meta">
+            <div class="wind-top" id="wind-label">WIND &middot; GALE 2</div>
+            <div class="wind-bars">
+              <span class="wbar" id="wbar-1"></span>
+              <span class="wbar" id="wbar-2"></span>
+              <span class="wbar" id="wbar-3"></span>
+              <span class="wind-kmh" id="wind-kmh">33 km/h</span>
+            </div>
+          </div>
+        </div>
+        <div class="press-pill" id="press-pill">PRESS ACTIVE [E]</div>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <div class="player-card">
+        <div class="player-row">
+          <span class="player-name" id="player-name">#9 D. KAEL</span>
+          <span class="stamina-label" id="stamina-text">STAMINA 100%</span>
+        </div>
+        <div class="stamina-track">
+          <div class="stamina-fill" id="stamina-fill"></div>
+        </div>
+        <div class="controls-hint">LMB Pass &middot; RMB/C Loft &middot; Space Shoot &middot; Shift Sprint &middot; E Press</div>
+      </div>
+
+      <div class="minimap-wrap">
+        <canvas id="minimap" width="224" height="118"></canvas>
+      </div>
+
+      <div class="bottom-spacer">
+        <div class="arena-tag">TEMPEST BOWL &middot; 7v7</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-anchor">
+    <div class="modal-card" id="kickoff-modal">
+      <div class="modal-kicker">TEMPEST BOWL &middot; 7v7 STORM SOCCER</div>
+      <div class="modal-title">MONSOON CUP</div>
+      <div class="modal-sub">
+        Gale-force gusts bend every lofted pass and rising strike across the flooded turf.
+      </div>
+      <div class="modal-rule-box">
+        <span style="color:#48f0dc">WITH THE WIND: +1</span>
+        <span style="color:#ffd43b">AGAINST THE WIND: +2</span>
+      </div>
+      <div class="controls-grid">
+        <div><b>WASD / Arrows</b> Move</div>
+        <div><b>Mouse</b> Aim Kick</div>
+        <div><b>LMB</b> Ground Pass</div>
+        <div><b>RMB / C</b> Lofted Pass</div>
+        <div><b>Space</b> Shoot / Volley</div>
+        <div><b>Shift / E / Q</b> Sprint / Press / Switch</div>
+      </div>
+      <button class="cta-btn" id="kickoff-btn">ENTER &mdash; KICK OFF</button>
+    </div>
+
+    <div class="modal-card" id="fulltime-modal">
+      <div class="modal-kicker">FULL TIME &middot; WITH WIND +1 / AGAINST WIND +2</div>
+      <div class="ft-header">
+        <span style="color:#36f0dc">MONSOON</span>
+        <span class="ft-score" id="ft-score">4 &ndash; 3</span>
+        <span style="color:#ffad33">TYPHOON</span>
+      </div>
+      <div class="scorers-grid" id="ft-scorers"></div>
+      <div class="stat-list" id="ft-stats"></div>
+      <button class="cta-btn amber" id="rematch-btn">ENTER &mdash; REMATCH</button>
+    </div>
+  </div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
